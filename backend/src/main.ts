@@ -5,9 +5,9 @@ import { ValidationPipe } from '@nestjs/common';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   
-  // Enable CORS
+  // Enable CORS (reflect request origin so Vercel/custom domains work cleanly)
   app.enableCors({
-    origin: '*', // Allow all origins for the game
+    origin: true,
     credentials: true,
   });
 
@@ -19,6 +19,6 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 5000;
   console.log(`Backend server bootstrap, listening on port: ${port}`);
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
 }
 bootstrap();
