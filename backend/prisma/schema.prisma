@@ -1,0 +1,79 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Player {
+  id           String            @id @default(uuid())
+  username     String            @unique
+  socketId     String?
+  createdAt    DateTime          @default(now())
+  roomsCreated Room[]            @relation("RoomHost")
+  roomStates   PlayerRoomState[]
+  moves        Move[]
+}
+
+model Room {
+  id           String            @id @default(uuid())
+  name         String            @default("LexGrid Room")
+  code         String            @unique // 6-character unique code
+  status       String            @default("WAITING")
+  privacy      String            @default("PUBLIC")
+  gridSize     Int               @default(10)
+  turnTimer    Int               @default(15) // turn timer in seconds
+  maxPlayers   Int               @default(10)
+  hostId       String
+  host         Player            @relation("RoomHost", fields: [hostId], references: [id])
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  gameSession  GameSession?
+  playerStates PlayerRoomState[]
+}
+
+model PlayerRoomState {
+  id               String           @id @default(uuid())
+  playerId         String
+  roomId           String
+  score            Int              @default(0)
+  rank             Int              @default(1)
+  joinedAt         DateTime         @default(now())
+  status           String           @default("ACTIVE")
+  connectionStatus String           @default("CONNECTED")
+
+  player           Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  room             Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, roomId])
+}
+
+model GameSession {
+  id                  String      @id @default(uuid())
+  roomId              String      @unique
+  grid                Json        // 2D Array of strings (representing grid cells, e.g. null or 'A')
+  currentTurnPlayerId String?
+  timerExpiresAt      DateTime?
+  pausedAt            DateTime?
+  scoredWords         Json        // Set/Array of words already scored in this game (lowercase strings)
+  scoredStems         Json        // Set/Array of stems already scored in this game (lowercase stems)
+  turnOrder           Json        // Array of Player IDs in turn sequence
+  stats               Json        // Statistics (totalWords, longestWord, highestMoveScore, lettersPlaced, averageTurnTime, wordsFound)
+  
+  room                Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+}
+
+model Move {
+  id             String      @id @default(uuid())
+  roomId         String
+  playerId       String
+  row            Int
+  col            Int
+  letter         String
+  timestamp      DateTime    @default(now())
+  wordsFormed    Json        // Array of { word: string, definition: string, points: number }
+
+  player         Player      @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
